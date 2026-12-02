@@ -5,10 +5,7 @@ import math
 
 def scalar_multiplication(operand1, operand2):
     if type(operand2) == int or type(operand2) == float: # scalar multiplication
-        if operand1.is_vector():
-            return [x * operand2 for x in operand1.value]
-        else:
-            warnings.warn("Incorrect type provided fpr scalar multiplication")
+        return [x * operand2 for x in operand1.value]
     else:
         warnings.warn("Use integer or float for scalar multiplication")
     return []
@@ -64,11 +61,7 @@ class Element:
 
     def __add__(self, other):
         if type(other) == Element:
-            if (self.is_vector() and other.is_vector()) or (self.is_point() and other.is_vector()):
-                for i in range(0, len(self.value)):
-                    return Element([sum(x) for x in zip(self.value, other.value)])
-            else:
-                warnings.warn("Incorrect combination of vectors and points for addition")
+            return Element([sum(x) for x in zip(self.value, other.value)])
         else:
             warnings.warn("Both Operands have to be Element objects")
         return Element([])
@@ -76,9 +69,12 @@ class Element:
 
     def __sub__(self, other):
         if type(other) == Element:
-            if (self.value[-1] == other.value[-1]) or (self.is_point() and other.is_vector()):
+            if self.is_point() and other.is_vector():
                 for i in range(0, len(self.value)):
                     return Element([sum(x) for x in zip(self.value, scalar_multiplication(other, -1))])
+            elif self.value[-1] == other.value[-1]:
+                inverse = [x * -1 for x in other.value]
+                return Element([sum(x) for x in zip(self.value, inverse)])
             else:
                 warnings.warn("Incorrect combination of vectors and points for subtraction")
         else:

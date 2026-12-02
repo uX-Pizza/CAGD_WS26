@@ -22,6 +22,8 @@ selected_connection = None
 l_mouse_pressed = False
 r_mouse_pressed = False
 last_mouse_pos = None
+casteljau_active = False
+bernstein_active = False
 x_offset = 400
 y_offset = 400
 selected_t = 0.5
@@ -105,6 +107,23 @@ def de_casteljau(mesh_index, t):
     return support_points
 
 
+def binomial_coefficient(n, k):
+    if 0 <= k <= n: return math.factorial(n) // (math.factorial(k) * math.factorial(n-k))
+    else:           return 0
+
+
+def bernstein(mesh_index, t):
+    mesh = mesh_list[mesh_index]
+    n = len(mesh.vertices) - 1
+
+    weights = [binomial_coefficient(n, i) * (t ** i) * ((1 - t) ** (n - i)) for i in range(n + 1)]
+    coordinate = [mesh.vertices[i] * weights[i] for i in range(len(mesh.vertices))]
+    res = Element([0, 0, 0])
+    for c in coordinate:
+        res += c
+    return res
+
+
 run = True
 while run:
     """
@@ -137,12 +156,15 @@ while run:
             if event.key in range(49, 57):
                 focus_mesh(event.key - 49)
             if event.key == K_d:
-                if selected_mesh is not None:
-                    de_casteljau(selected_mesh, -1)
+                bernstein_active = False
+                casteljau_active = not casteljau_active
             if event.key == K_h:
                 selected_t = max(-1, selected_t - T_STEP)
             if event.key == K_j:
                 selected_t = min(2, selected_t + T_STEP)
+            if event.key == K_b:
+                casteljau_active = False
+                bernstein_active = not bernstein_active
 
 
         mouse_buttons = pygame.mouse.get_pressed()
@@ -284,16 +306,25 @@ while run:
                 pygame.draw.circle(screen, POINT_COLOR, pos, POINT_RADIUS)
 
         if selected_mesh is not None:
-            for t in [x/10 for x in range(-10, 21)]: # range function for floats
-                print(t, selected_t)
-                current = de_casteljau(selected_mesh, t)
-                if t > -1:
-                    pygame.draw.line(screen, SELECTED_COLOR, (last[-1].value[0] * SCALE_FACTOR + x_offset, (last[-1].value[1] * -1) * SCALE_FACTOR + y_offset), (current[-1].value[0] * SCALE_FACTOR + x_offset, (current[-1].value[1] * -1) * SCALE_FACTOR + y_offset), 2)
-                last = current.copy()
+            if len(mesh_list[selected_mesh].vertices) >= 2:
+                if casteljau_active:
+                    for t in [x/100 for x in range(-100, 201)]: # range function for floats
+                        current = de_casteljau(selected_mesh, t)
+                        if t > -1:
+                            pygame.draw.line(screen, SELECTED_COLOR, (last[-1].value[0] * SCALE_FACTOR + x_offset, (last[-1].value[1] * -1) * SCALE_FACTOR + y_offset), (current[-1].value[0] * SCALE_FACTOR + x_offset, (current[-1].value[1] * -1) * SCALE_FACTOR + y_offset), 2)
+                        last = current.copy()
 
-            for p in de_casteljau(selected_mesh, selected_t):
-                pos = (p.value[0] * SCALE_FACTOR + x_offset, (p.value[1] * -1) * SCALE_FACTOR + y_offset)
-                pygame.draw.circle(screen, POINT_COLOR, pos, POINT_RADIUS)
+                        for p in de_casteljau(selected_mesh, selected_t):
+                            pos = (p.value[0] * SCALE_FACTOR + x_offset, (p.value[1] * -1) * SCALE_FACTOR + y_offset)
+                            pygame.draw.circle(screen, POINT_COLOR, pos, POINT_RADIUS)
+
+                elif bernstein_active:
+                    for t in [x/100 for x in range(0, 101)]:
+                        # bernstein(selected_mesh, t)
+                        current = bernstein(selected_mesh, t)
+                        if t > 0:
+                            pygame.draw.line(screen, SELECTED_COLOR, (last.value[0] * SCALE_FACTOR + x_offset, (last.value[1] * -1) * SCALE_FACTOR + y_offset), (current.value[0] * SCALE_FACTOR + x_offset, (current.value[1] * -1) * SCALE_FACTOR + y_offset), 2)
+                        last = current
 
 
 
